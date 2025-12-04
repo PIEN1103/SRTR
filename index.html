@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>일본어 끝말잇기（しりとり）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f3f4f6;
+      color: #111827;
+    }
+    .card {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.08);
+    }
+    h1 {
+      font-size: 20px;
+      text-align: center;
+      margin: 0 0 8px;
+      color: #0ea5e9;
+    }
+    .muted {
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 12px;
+    }
+    input, button {
+      width: 100%;
+      font-size: 16px;
+      padding: 10px 12px;
+      margin: 6px 0;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+    button {
+      background: #0ea5e9;
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    #currentInfo {
+      margin: 8px 0;
+      font-size: 15px;
+    }
+    #history {
+      margin-top: 12px;
+      padding: 8px;
+      background: #f9fafb;
+      border-radius: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 14px;
+    }
+    #history div {
+      padding: 2px 0;
+    }
+    #message {
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .ok { color: #16a34a; }
+    .ng { color: #dc2626; }
+
+    .row {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #6b7280;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .row label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .row input[type="checkbox"],
+    .row input[type="radio"] {
+      width: auto;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>일본어 끝말잇기（しりとり）</h1>
+    <p class="muted">
+      히라가나로 단어를 입력해 보세요.<br />
+      마지막 글자로 다음 단어를 이어가면 됩니다.<br />
+      ※ 이번 버전은 「ん」으로 끝나도 그냥 계속 진행됩니다.
+    </p>
+
+    <div id="currentInfo">
+      현재 단어: <span id="currentWord">없음</span><br />
+      다음 단어는 <span id="nextKana">아직 자유롭게 시작 가능</span>
+    </div>
+
+    <input id="wordInput" placeholder="ひらがな로 단어 입력 (예: さくら)" />
+    <button id="submitBtn">제출</button>
+    <button id="resetBtn" style="background:#e5e7eb; color:#111827; margin-top:2px;">리셋</button>
+
+    <!-- 난이도 선택 -->
+    <div class="row">
+      <span>난이도:</span>
+      <label><input type="radio" name="difficulty" value="easy" checked> 쉬움</label>
+      <label><input type="radio" name="difficulty" value="hard"> 어려움</label>
+    </div>
+
+    <!-- 사전 검증 ON/OFF -->
+    <div class="row">
+      <label>
+        <input type="checkbox" id="dictToggle" checked />
+        사전에 있는 일본어만 허용 (자동 단어 검증)
+      </label>
+    </div>
+
+    <div id="message"></div>
+
+    <div id="history">
+      <div>아직 사용한 단어가 없습니다.</div>
+    </div>
+  </div>
+
+  <script>
+    // 🔹 난이도별 단어 사전
+    const DICTS = {
+      easy: [
+        // 쉬움: 자주 쓰는, 짧고 쉬운 단어들
+        "さくら", "りんご", "ごはん", "ねこ", "いぬ",
+        "ともだち", "がくせい", "せんせい",
+        "にほん", "にほんご", "えいご",
+        "きょう", "あした", "きのう",
+        "がっこう", "としょかん", "きょうしつ",
+        "うみ", "やま", "かわ", "はな",
+        "はる", "なつ", "あき", "ふゆ",
+        "ゆき", "あめ", "くもり", "はれ",
+        "みず", "おちゃ", "ぎゅうにゅう",
+        "ぱん", "けーき", "すし", "てんぷら"
+      ],
+      hard: [
+        // 어려움: 조금 더 길거나 덜 익숙한 단어들
+        "りゅうがくせい", "しゃかいがく", "ぶんかさい",
+        "しんかんせん", "ちかてつ", "こうつうじこ",
+        "けいざいがく", "びじゅつかん", "すいぞくかん",
+        "じしん", "たいふう", "きおん", "おんどけい",
+        "じしょ", "ぶんぽう", "はつおん",
+        "そうぞうりょく", "じゅうなんせい",
+        "こうがくねんど", "せいぶつがく",
+        "かがくしゃ", "けんきゅ
